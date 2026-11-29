@@ -231,7 +231,8 @@ class GPTModel(nn.Module):
 >   - `cfg["vocab_size]` → 닫는 따옴표 빠짐, `Fasle` → `False`
 >   - `self.final.norm(x)` → `self.final_norm(x)`
 >   - `return logit` → `return logits`
-> - `generate_text_simple`은 아직 다시 짜지 않음. `gpt.py`로 저장하는 것도 아직
+> - `generate_text_simple`은 아직 다시 짜지 않음
+> - 위 코드를 실행되도록 고친 버전은 같은 폴더의 [`gpt.py`](gpt.py)에 있음 (고친 줄마다 `# [수정]` 주석, `generate_text_simple`은 책의 흐름대로 `# [추가]`). `python ch04_gpt/gpt.py`로 모양·파라미터 수·생성을 확인
 
 ## 이해 확인 질문
 

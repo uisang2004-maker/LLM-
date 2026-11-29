@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 2 | 텍스트 데이터 다루기 (토큰화, BPE, 슬라이딩 윈도우, 임베딩) | [`ch02_tokenizer/`](ch02_tokenizer/) | 완료 (다시 짜기 일부 보완 중) |
 | 3 | 어텐션 메커니즘 (셀프 어텐션, 코잘 마스크, 멀티 헤드) | [`ch03_attention/`](ch03_attention/) | 실습·다시 짜기 완료 (정리 노트 보완 중) |
-| 4 | GPT 모델 구현 (층 정규화, GELU, 숏컷 연결, 트랜스포머 블록, 텍스트 생성) | [`ch04_gpt/`](ch04_gpt/) | 진행 중 |
+| 4 | GPT 모델 구현 (층 정규화, GELU, 숏컷 연결, 트랜스포머 블록, 텍스트 생성) | [`ch04_gpt/`](ch04_gpt/) | 실습·다시 짜기 완료 |
 | 5 | 사전학습 | | |
 | 6 | 분류 파인튜닝 | | |
 | 7 | 지시를 따르는 파인튜닝 | | |
@@ -48,6 +48,20 @@
   - 그 밖에 `self.num_heads` 저장 누락, `self.` 없이 층 호출, `W_values`/`W_value` 이름 불일치, `contigious` 오타, 굽은 따옴표(`’mask’`) 수정
 - 정리 노트 검토: `notes_review.md`에 Claude가 단 첨삭(맞는 것·보완할 것·틀린 것)을 원래 노트와 나란히 정리
 
+## 4장 기록
+
+- 4.1~4.7절을 모두 구현: GPT 뼈대(`DummyGPTModel`) → 층 정규화 → GELU와 피드 포워드 → 숏컷 연결 → 트랜스포머 블록 → `GPTModel` → 텍스트 생성
+- 트랜스포머 블록의 어텐션은 3장에서 보지 않고 다시 짠 `attention.py`의 `MultiHeadAttention`을 불러와 사용
+- 확인 셀 7개 모두 통과: 파라미터 수 163,009,536 (가중치 묶기 고려 124,412,160), 모델 크기 621.83MB, 블록 하나 7,085,568개
+- 학습 전 모델로 "Hello, I am" 뒤에 생성한 토큰 6개가 책과 **토큰 ID까지 같음** (`27018, 24086, 47843, 30961, 42348, 7267`). 3장 `attention.py`의 층 생성 순서까지 책과 같다는 확인
+- 찾아서 고친 버그
+  - **GELU가 모델에서 빠짐**: 4.4절에서 `nn.Linear(layer_size[0], layer_size[1], GELU())`처럼 괄호를 잘못 닫아, `GELU()`가 활성화 함수가 아니라 `nn.Linear`의 세 번째 인자(`bias`)로 들어감. 에러 없이 모델이 Linear만 쌓인 구조가 되어 그레디언트가 책과 달랐고, 숫자를 책과 비교해 발견. `nn.Linear(...), GELU()`로 수정
+  - **층 이름 불일치**: `__init__`에서 `self.layer`로 저장하고 `forward`에서 `self.layers`로 부름
+  - **`ModuleList`에 리스트를 넘기지 않음**: `nn.ModuleList(층1, 층2, ...)` → `nn.ModuleList([층1, 층2, ...])`
+- 보지 않고 다시 짜기: `LayerNorm`, `GELU`, `FeedForward`, `TransformerBlock`, `GPTModel`을 노트에 다시 짜고, 실행되도록 고친 버전을 `gpt.py`로 저장 (고친 줄마다 `# [수정]` 주석)
+  - 구조와 층 순서는 모두 맞았고, 고친 것은 `dim-1`(`=` 빠짐), `trfblocks`/`trf_blocks` 이름 불일치, `MultiheadAttention` 대소문자, `nn.` 빠진 `Embedding`, `drop_rate` 키 이름, 빠진 쉼표·괄호와 오타
+- 정리 노트: `notes.md`의 섹션마다 검토 메모(텐서 모양, 이해 확인 질문 등)를 덧붙임
+
 ## 폴더 구성
 
 ```
@@ -64,7 +78,8 @@ ch03_attention/
 
 ch04_gpt/
 ├── ch04_practice.ipynb   # 따라 치기 노트북 (3장의 attention.py를 불러와 GPT 조립, 파라미터 수·생성 토큰까지 책과 비교)
-└── notes.md              # 내 말로 정리할 틀 (텐서 모양 따라가기 표 포함)
+├── gpt.py                # 보지 않고 다시 짠 GPTModel 등 (python ch04_gpt/gpt.py로 모양·파라미터 수·생성 확인)
+└── notes.md              # 내 말로 정리한 전체 흐름, 핵심 개념, 텐서 모양, 이해 확인 질문 + 검토 메모
 
 pytorch_cheatsheet.md     # nn.·torch. 함수 정리표 (하는 일, 모양 변화, 어디서 썼는지)
 ```
